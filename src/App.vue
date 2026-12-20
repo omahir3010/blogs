@@ -1,34 +1,22 @@
 <template>
-<div>
-  <HeaderComponent />
-  <MainPage />
-
-</div>
+  <div class="min-h-screen flex flex-col">
+    <SiteHeader />
+    <main class="flex-1">
+      <router-view />
+    </main>
+    <SiteFooter />
+  </div>
 </template>
 
 <script>
-import  HeaderComponent from './components/layout/HeaderComponent.vue';
-import  MainPage from './components/MainPage.vue';
-import router from './router/router';
+import SiteHeader from '@/components/layout/SiteHeader.vue';
+import SiteFooter from '@/components/layout/SiteFooter.vue';
+
 export default {
-  name:"myView",
-  components: {
-    HeaderComponent,
-    MainPage
-},
-unmounted() {
-  router.push('/');
-},
-
-};
-</script>
-
-
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Lato:wght@300&display=swap');
-.dark{
-  background: #16171d;  
-  color: #fff;
+  name: 'App',
+  components: { SiteHeader, SiteFooter },
+  created() {
+    this.$store.dispatch('getBlogsData');
+  },
 }
-
-</style>
+</script>
