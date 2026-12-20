@@ -13,6 +13,7 @@
             <span v-if="level" class="tag tag-level">{{ level }}</span>
             <span v-for="service in blog.services" :key="service" class="tag">{{ service }}</span>
           </div>
+          <TechLogos :blog="blog" class="mt-5" />
         </template>
       </div>
     </section>
@@ -41,6 +42,7 @@
 </template>
 
 <script>
+import TechLogos from '@/components/TechLogos.vue';
 import { LEVELS } from '@/data/levels';
 
 // Each post ships its own page-wide CSS, which would override the site theme,
@@ -58,6 +60,7 @@ function parseArticle(html) {
 }
 
 export default {
+  components: { TechLogos },
   props: { path: { type: String, required: true } },
   data() {
     return { content: '', toc: [], state: 'loading' };

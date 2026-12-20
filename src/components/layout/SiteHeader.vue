@@ -1,13 +1,18 @@
 <template>
   <header class="site-header">
-    <div class="container-page flex items-center justify-between h-16">
+    <div class="container-page flex items-center justify-between gap-4 h-16">
       <router-link to="/" class="flex items-center gap-3 font-semibold">
         <span class="logo">&lt;OA/&gt;</span>
         <span class="hidden sm:inline text-sm text-white/70 border-l border-white/20 pl-3">Cloud &amp; DevOps Blog</span>
       </router-link>
       <nav class="flex items-center gap-5 sm:gap-7 text-sm font-medium">
-        <router-link :to="{ path: '/', hash: '#articles' }" class="nav-link">Articles</router-link>
-        <router-link :to="{ path: '/', hash: '#roadmap' }" class="nav-link">Roadmap</router-link>
+        <router-link :to="{ path: '/', hash: '#articles' }" class="nav-link hidden md:inline">Articles</router-link>
+        <router-link :to="{ path: '/', hash: '#roadmap' }" class="nav-link hidden md:inline">Roadmap</router-link>
+        <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener"
+          class="nav-link inline-flex items-center gap-1 whitespace-nowrap">
+          {{ link.label }}
+          <ArrowTopRightOnSquareIcon class="w-3.5 h-3.5" />
+        </a>
         <button type="button" class="theme-btn" @click="isDark = !isDark"
           :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'">
           <SunIcon v-if="isDark" class="w-5 h-5" />
@@ -20,10 +25,12 @@
 
 <script>
 import { useDark } from "@vueuse/core";
-import { MoonIcon, SunIcon } from '@heroicons/vue/24/outline';
+import { SITE_LINKS } from '@/data/links';
+import { ArrowTopRightOnSquareIcon, MoonIcon, SunIcon } from '@heroicons/vue/24/outline';
 
 export default {
-  components: { MoonIcon, SunIcon },
+  components: { ArrowTopRightOnSquareIcon, MoonIcon, SunIcon },
+  data: () => ({ links: SITE_LINKS }),
   setup() {
     return { isDark: useDark() };
   },

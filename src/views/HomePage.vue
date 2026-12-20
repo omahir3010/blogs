@@ -4,7 +4,7 @@
       <div class="container-page py-20 sm:py-28">
         <p class="eyebrow mb-4">Hands-on AWS &amp; DevOps guides</p>
         <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.08] max-w-3xl">
-          Your roadmap to <span class="accent">Amazon Web Services</span> and becoming a Cloud Engineer
+          Your roadmap to <span class="accent">Amazon Web Services</span> and becoming a AI Cloud Engineer
         </h1>
         <p class="mt-6 text-lg text-white/70 max-w-2xl">
           Step-by-step walkthroughs on serverless, CI/CD, infrastructure as code and AI on AWS.
@@ -14,6 +14,12 @@
           <router-link :to="{ hash: '#roadmap' }" class="btn btn-ghost">View roadmap</router-link>
         </div>
       </div>
+    </section>
+
+    <section id="roadmap" class="container-page pt-16">
+      <p class="eyebrow mb-2 text-center">Learning path</p>
+      <h2 class="text-3xl font-bold tracking-tight mb-10 text-center">The DevOps roadmap</h2>
+      <RoadmapTimeline />
     </section>
 
     <section id="articles" class="container-page pt-16">
@@ -52,45 +58,21 @@
 
       <p v-else class="card p-10 text-center">No articles match your search.</p>
     </section>
-
-    <section id="roadmap" class="container-page pt-20">
-      <p class="eyebrow mb-2">Learning path</p>
-      <h2 class="text-3xl font-bold tracking-tight mb-8">The DevOps roadmap</h2>
-      <ol class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <li v-for="(item, index) in roadmap" :key="item.name">
-          <a :href="item.url" target="_blank" rel="noopener" class="card card-hover block h-full p-6">
-            <div class="flex items-center justify-between mb-5">
-              <span class="icon">
-                <img :src="isDark && item.darkIcon ? item.darkIcon : item.icon" alt="" />
-              </span>
-              <span class="step-no">{{ String(index + 1).padStart(2, '0') }}</span>
-            </div>
-            <h3 class="font-semibold mb-2">{{ item.name }}</h3>
-            <p class="text-sm leading-relaxed text-[color:var(--muted)]">{{ item.text }}</p>
-          </a>
-        </li>
-      </ol>
-    </section>
   </div>
 </template>
 
 <script>
-import { useDark } from "@vueuse/core";
 import { MagnifyingGlassIcon } from '@heroicons/vue/24/outline';
 import BlogCard from '@/components/BlogCard.vue';
 import { LEVELS } from '@/data/levels';
-import { ROADMAP } from '@/data/roadmap';
+import RoadmapTimeline from '@/components/RoadmapTimeline.vue';
 
 export default {
-  components: { BlogCard, MagnifyingGlassIcon },
-  setup() {
-    return { isDark: useDark() };
-  },
+  components: { BlogCard, MagnifyingGlassIcon, RoadmapTimeline },
   data() {
     return {
       query: '',
       level: '',
-      roadmap: ROADMAP,
       levelOptions: [
         { value: '', label: 'All' },
         ...Object.entries(LEVELS).map(([value, label]) => ({ value, label })),
@@ -138,7 +120,4 @@ section { scroll-margin-top: 64px; }
 }
 .segments button { flex: 1; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .segments button.active { background: var(--ink-2); color: #fff; }
-.icon { display: flex; align-items: center; height: 40px; }
-.icon img { height: 36px; width: auto; max-width: 76px; object-fit: contain; }
-.step-no { font-family: var(--mono); font-size: 13px; color: var(--orange); }
 </style>

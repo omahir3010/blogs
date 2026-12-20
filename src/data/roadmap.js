@@ -9,11 +9,11 @@ import kube from '../../public/images/icon-kube.svg';
 import terraform from '../../public/images/icon-terraform.svg';
 
 export const ROADMAP = [
-  { name: 'Git', url: 'https://git-scm.com/', icon: git, text: 'Track every change, work in parallel without overwriting each other, and keep software reliable.' },
-  { name: 'GitHub', url: 'https://github.com/', icon: github, darkIcon: githubDark, text: 'The shared home for your code, where teams collaborate, review and manage delivery.' },
-  { name: 'Docker', url: 'https://www.docker.com/', icon: docker, text: 'Package an application with everything it needs, so it runs the same way everywhere.' },
-  { name: 'Jenkins', url: 'https://www.jenkins.io/', icon: jenkins, text: 'Automate building, testing and deploying to ship features and fixes faster.' },
-  { name: 'Amazon Web Services', url: 'https://aws.amazon.com/', icon: aws, darkIcon: awsDark, text: 'On-demand compute, storage and more, with no physical servers to manage.' },
-  { name: 'Kubernetes', url: 'https://kubernetes.io/', icon: kube, text: 'Run containers reliably: scale them easily and recover automatically from failures.' },
-  { name: 'Terraform', url: 'https://www.terraform.io/', icon: terraform, text: 'Infrastructure as Code: define and manage your environments in version-controlled files.' },
+  { name: 'Git', url: 'https://git-scm.com/', icon: git, text: "Git is like a smart tool for teams of people working on computer code, helping them to keep track of changes they make, work together without stepping on each other's toes, and make sure the software they're building stays reliable and up-to-date." },
+  { name: 'GitHub', url: 'https://github.com/', icon: github, darkIcon: githubDark, text: "GitHub is really important in DevOps because it's like a shared space online where teams can store and work on their code together, making it easier for everyone to collaborate and manage the development process." },
+  { name: 'Docker', url: 'https://www.docker.com/', icon: docker, iconClass: 'w-14 shrink-0', text: 'Docker is like a magic box for software that lets developers put their programs and all the things those programs need to run, so they work the same way no matter where you use them.' },
+  { name: 'Jenkins', url: 'https://www.jenkins.io/', icon: jenkins, text: 'Jenkins is like a helpful assistant for developers that automates and organizes the process of building, testing, and deploying software, making it easier and faster to deliver new features and updates.' },
+  { name: 'Amazon Web Services', url: 'https://aws.amazon.com/', icon: aws, darkIcon: awsDark, small: true, narrowIcon: true, text: 'In Simple words, AWS is like an online toolkit providing various computer services, helping businesses run their websites and applications without managing physical servers.' },
+  { name: 'Kubernetes', url: 'https://kubernetes.io/', icon: kube, small: true, text: 'Kubernetes is like a control system for applications. It helps organize and manage the deployment of software, ensuring it runs reliably, can scale easily, and recovers automatically if something goes wrong.' },
+  { name: 'Terraform', url: 'https://www.terraform.io/', icon: terraform, small: true, text: 'Terraform is an infrastructure automation tool (Infrastructure as Code) that uses code to define and manage the setup of your computing resources across different environments.' },
 ];

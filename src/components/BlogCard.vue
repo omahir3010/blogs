@@ -10,6 +10,7 @@
       </span>
     </div>
     <h3 class="text-lg font-semibold leading-snug mb-5">{{ blog.subtitle }}</h3>
+    <TechLogos :blog="blog" class="mb-4" />
     <div class="flex flex-wrap gap-2 mt-auto">
       <span v-for="service in blog.services" :key="service" class="pill">{{ service }}</span>
     </div>
@@ -18,9 +19,11 @@
 </template>
 
 <script>
+import TechLogos from '@/components/TechLogos.vue';
 import { LEVELS } from '@/data/levels';
 
 export default {
+  components: { TechLogos },
   props: { blog: { type: Object, required: true } },
   computed: {
     level() {
