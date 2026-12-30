@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Behind the Scenes: How AWS Runs DynamoDB and Lambda</title>
+
+  <meta property="og:title" content="Agentic QA - AI-Powered Quality Assurance for Modern Engineering Teams" />
+  <meta property="og:description" content="Discover how Agentic QA leverages AI agents, Jira MCP, Claude Haiku, and rules-based validation to automate pull request reviews against acceptance criteria — making quality assurance smarter, faster, and scalable." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Om's Blog" />
+
+  <style>
+    /* =========================
+       THEME VARIABLES
+    ========================== */
+
+    :root {
+      --background-color: #ffffff;
+      --primary-color: #f6f8fa;
+      --text-color: #111827;
+      --text-color-light: #4b5563;
+      --link-color: #2563eb;
+    }
+
+    /* =========================
+       DARK MODE SUPPORT
+    ========================== */
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background-color: #0d1117;
+        --primary-color: #161b22;
+        --text-color: #f0f6fc;
+        --text-color-light: #c9d1d9;
+        --link-color: #58a6ff;
+      }
+
+      .step {
+        border-color: #30363d;
+        box-shadow: none;
+      }
+
+      code {
+        border-color: #30363d;
+      }
+
+      footer {
+        border-top-color: #30363d;
+      }
+
+      .rule-card,
+      .diagram {
+        border-color: #30363d;
+      }
+    }
+
+    /* =========================
+       BASE STYLES
+    ========================== */
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--background-color);
+      margin: 0;
+      padding: 0;
+      color: var(--text-color);
+      transition: background-color 0.3s, color 0.3s;
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      background-color: var(--primary-color);
+      text-align: center;
+      padding: 1.8em 1em;
+    }
+
+    header .tag {
+      display: inline-block;
+      background-color: var(--background-color);
+      border: 1px solid #ff9900;
+      color: #ff9900;
+      font-size: 0.75em;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 3px 12px;
+      border-radius: 20px;
+      margin-bottom: 0.8em;
+    }
+
+    h1 {
+      margin: 0 auto;
+      font-size: 2em;
+      font-weight: bold;
+      color: var(--text-color);
+      max-width: 780px;
+      line-height: 1.3;
+    }
+
+    h1 span {
+      color: #ff9900;
+    }
+
+    header .meta {
+      margin-top: 0.8em;
+      font-size: 0.85em;
+      color: var(--text-color-light);
+      font-family: 'Courier New', monospace;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 10px;
+      line-height: 1.6;
+      color: var(--text-color);
+      transition: background-color 0.3s;
+    }
+
+    h2 {
+      font-size: 1.5em;
+      color: var(--text-color-light);
+      margin-bottom: 10px;
+      border-left: 4px solid #ff9900;
+      padding-left: 10px;
+    }
+
+    h3 {
+      font-size: 1.1em;
+      color: #ff9900;
+      font-family: 'Courier New', monospace;
+      margin-top: 1.4em;
+      margin-bottom: 0.4em;
+    }
+
+    p {
+      font-size: 1.4em;
+      font-weight: 200;
+      color: var(--text-color-light);
+    }
+
+    a {
+      color: var(--link-color);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .step {
+      padding: 20px;
+      margin-bottom: 20px;
+      background-color: var(--background-color);
+      border: 1px solid #e1e4e8;
+      border-radius: 8px;
+      box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.05);
+      position: relative;
+    }
+
+    .step::before {
+      content: attr(data-step);
+      position: absolute;
+      top: -1px;
+      right: 20px;
+      background: #ff9900;
+      color: #000;
+      font-size: 0.7em;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      letter-spacing: 0.1em;
+      padding: 3px 12px;
+      border-radius: 0 0 6px 6px;
+      text-transform: uppercase;
+    }
+
+    .step.no-label::before {
+      display: none;
+    }
+
+    .step.success {
+      color: green;
+    }
+
+    .step.success h2 {
+      border-left-color: green;
+      color: green;
+    }
+
+    ul {
+      padding-left: 1.4em;
+    }
+
+    ul li {
+      font-size: 1.2em;
+      font-weight: 200;
+      color: var(--text-color-light);
+      margin-bottom: 0.5em;
+    }
+
+    ul li b {
+      color: var(--text-color);
+    }
+
+    code {
+      background-color: var(--primary-color);
+      color: #ff9900;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid #e1e4e8;
+    }
+
+    .diagram {
+      background-color: var(--primary-color);
+      border: 1px solid #e1e4e8;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85em;
+      color: var(--text-color-light);
+      overflow-x: auto;
+      line-height: 1.8;
+    }
+
+    .diagram .highlight {
+      color: #ff9900;
+      font-weight: bold;
+    }
+
+    .diagram .arrow {
+      color: green;
+    }
+
+    .rule-card {
+      background-color: var(--primary-color);
+      border: 1px solid #e1e4e8;
+      border-left: 3px solid #ff9900;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 12px 0;
+    }
+
+    .rule-card .rule-title {
+      color: #ff9900;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .rule-card p {
+      margin: 0;
+      font-size: 1em;
+    }
+
+    .pill {
+      display: inline-block;
+      background-color: var(--primary-color);
+      border: 1px solid #e1e4e8;
+      color: var(--text-color-light);
+      font-size: 0.75em;
+      font-family: 'Courier New', monospace;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin: 3px 3px 3px 0;
+    }
+
+    .pill.orange {
+      border-color: #ff9900;
+      color: #ff9900;
+    }
+
+    .note {
+      color: var(--text-color-light);
+      font-style: italic;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2em;
+      border-top: 1px solid #e1e4e8;
+      color: var(--text-color-light);
+      font-size: 0.85em;
+      margin-top: 40px;
+    }
+    pre{background:#111c2b;color:#e6edf5;padding:16px;border-radius:8px;overflow-x:auto;font-size:.85em}
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="tag">Engineering Blog</div>
+    <h1>Behind the Scenes: <span>How AWS Runs DynamoDB and Lambda</span></h1>
+    <div class="meta">By Om Ahir · December 2026 · ~7 min read</div>
+  </header>
+
+  <main id="main">
+
+    <div class="step no-label">
+      <h2>Introduction</h2>
+      <p>With DynamoDB you never pick a server, and with Lambda you never start one. The servers still exist. AWS just runs them for you.</p>
+      <p>This post follows one request through both services: where it goes, what AWS does at each hop, and why that should change how you design.</p>
+      <div class="diagram">
+        <span class="highlight">Client</span><br />
+        ↓<br />
+        <span class="highlight">Lambda</span> (runs your code)<br />
+        ↓<br />
+        <span class="highlight">DynamoDB</span> (stores your data)<br />
+        ↓<br />
+        <span class="highlight">DynamoDB Streams → Lambda</span> (reacts to the change)
+      </div>
+    </div>
+
+    <div class="step" data-step="DynamoDB">
+      <h2>A table is really many partitions</h2>
+      <p>A table looks like one object, but DynamoDB splits it into <b>partitions</b>. Your partition key is run through an internal hash function, and the result (with the sort key, if you have one) decides where the item lives.</p>
+      <p>Each partition has a ceiling of about <b>10 GB</b> of data, <b>3,000 read units</b> and <b>1,000 write units</b> per second. As data or traffic grows, AWS splits partitions and moves them, with no downtime on your side.</p>
+      <p>Each partition is also copied to three replicas in three different <b>Availability Zones</b> (separate data centres).</p>
+    </div>
+
+    <div class="step" data-step="DynamoDB">
+      <h2>What happens on a write</h2>
+      <div class="diagram">
+        <span class="highlight">PutItem</span><br />
+        ↓<br />
+        <span class="highlight">Request router</span> — checks IAM and capacity, finds the partition<br />
+        ↓<br />
+        <span class="highlight">Leader replica</span> — appends to its write-ahead log<br />
+        ↓<br />
+        <span class="highlight">Other two replicas</span> — receive the log record<br />
+        ↓<br />
+        <span class="highlight">Success</span> — once 2 of 3 have saved it
+      </div>
+      <p>The three replicas elect a leader using a consensus protocol called <b>Multi-Paxos</b>. Every write goes through that leader, which fixes the order of changes.</p>
+      <p>AWS does not wait for the third copy. That keeps writes fast while the data already sits in two Availability Zones.</p>
+      <div class="rule-card">
+        <div class="rule-title">Why reads come in two kinds</div>
+        <p>A <b>strongly consistent</b> read goes to the leader, so it sees every successful write. An <b>eventually consistent</b> read (the default) can be served by any replica, costs half as much, and may be slightly behind.</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="DynamoDB">
+      <h2>How AWS keeps it healthy</h2>
+      <ul>
+        <li><b>Self-healing:</b> an internal service watches every partition and replaces unhealthy replicas. While a full copy is rebuilt, a lightweight <b>log replica</b> (recent log only) joins within seconds to protect new writes.</li>
+        <li><b>Backups from the log:</b> write-ahead logs are archived to Amazon S3. With point-in-time recovery on, AWS combines them with snapshots to restore your table to a chosen moment.</li>
+        <li><b>Constant checking:</b> checksums and background scrubbing compare replicas to catch silent corruption.</li>
+        <li><b>Shared capacity control:</b> request routers draw tokens from a <b>Global Admission Control</b> service, so a busy partition can use more of the table's capacity.</li>
+        <li><b>Splitting hot ranges:</b> a partition under heavy load is split. This cannot help if all the traffic hits a single item.</li>
+      </ul>
+      <div class="rule-card">
+        <div class="rule-title">Design takeaway</div>
+        <p>Pick a partition key with many distinct values, such as a user ID or order ID. A key like <code>status</code> or today's date sends everyone to the same place and gets throttled.</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="Lambda">
+      <h2>Where your function actually runs</h2>
+      <p>Lambda runs each function inside a <b>Firecracker microVM</b>: a very small virtual machine that AWS built and open-sourced. It gives the isolation of a VM while starting almost as quickly as a container. Many microVMs share one physical host, called a worker.</p>
+      <div class="diagram">
+        <span class="highlight">Invoke request</span><br />
+        ↓<br />
+        <span class="highlight">Frontend</span> — authenticates, checks concurrency limits<br />
+        ↓<br />
+        <span class="highlight">Is a warm environment free?</span><br />
+        ↓ yes: send the event to it<br />
+        ↓ no: <span class="highlight">placement</span> picks a worker and starts a new microVM<br />
+        ↓<br />
+        <span class="highlight">Your handler runs</span>
+      </div>
+    </div>
+
+    <div class="step" data-step="Lambda">
+      <h2>Cold starts and warm starts</h2>
+      <p>An execution environment has three phases: <b>Init</b> (start the runtime, run the code outside your handler), <b>Invoke</b> (run the handler) and <b>Shutdown</b>.</p>
+      <p>A <b>cold start</b> pays for Init. After a request, AWS freezes the environment and may reuse it. That reuse is a <b>warm start</b>. So create clients outside the handler:</p>
+      <pre><code>import os
+import boto3
+
+# Runs once per execution environment (during Init)
+table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
+
+def handler(event, context):
+    # Runs on every invocation and reuses the connection above
+    table.put_item(Item={"orderId": event["orderId"], "status": "NEW"})
+    return {"ok": True}</code></pre>
+      <p>To reduce cold starts, <b>SnapStart</b> (Java, Python and .NET) restores a snapshot of an already initialised environment, and <b>provisioned concurrency</b> keeps environments ready in advance.</p>
+    </div>
+
+    <div class="step" data-step="Lambda">
+      <h2>How scaling works</h2>
+      <p>On standard Lambda, one environment handles one request at a time. A hundred simultaneous requests need a hundred environments.</p>
+      <ul>
+        <li>The default limit is 1,000 concurrent executions per account per Region (new accounts can start lower; it can be raised).</li>
+        <li>Each function can add 1,000 environments every 10 seconds.</li>
+        <li>Memory is the main setting: CPU grows with it.</li>
+        <li>One invocation can run for up to 30 minutes.</li>
+      </ul>
+      <p>Asynchronous calls are placed on an internal queue first. If your function returns an error, Lambda retries it twice by default.</p>
+    </div>
+
+    <div class="step" data-step="Together">
+      <h2>DynamoDB Streams: connecting the two</h2>
+      <p>Turn on <b>Streams</b> and every change to the table is recorded in order for 24 hours. You do not write a poller: Lambda's <b>event source mapping</b> reads the stream (four times a second) and calls your function with a batch.</p>
+      <div class="diagram">
+        <span class="highlight">Item changes</span><br />
+        ↓<br />
+        <span class="highlight">Stream shard</span><br />
+        ↓<br />
+        <span class="highlight">Event source mapping</span> (run by Lambda)<br />
+        ↓<br />
+        <span class="highlight">Your function</span> — email, search index, analytics
+      </div>
+      <ul>
+        <li>Changes to the same item arrive in order.</li>
+        <li>Records are processed <b>at least once</b>, so your function must be safe to run twice.</li>
+        <li>A failing batch is retried and blocks its shard. Set a retry limit, a failure destination and partial batch responses.</li>
+      </ul>
+    </div>
+
+    <div class="step" data-step="Recap">
+      <h2>Who manages what</h2>
+      <div class="rule-card">
+        <div class="rule-title">AWS manages</div>
+        <p>Servers, operating systems, patching, replication, failover, partition splits, microVM placement and stream polling.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-title">You manage</div>
+        <p>Key design, IAM permissions, your code, error handling, idempotency, limits and cost.</p>
+      </div>
+    </div>
+
+    <div class="step success no-label">
+      <h2>Conclusion</h2>
+      <p>Serverless does not mean there are no servers. DynamoDB is a large fleet of replicated partitions behind request routers, and Lambda is a large fleet of microVMs that appear when a request needs one.</p>
+      <p>Spread your partition keys, set up connections outside the handler, and make stream consumers safe to retry. Those three habits follow directly from how AWS runs these services.</p>
+    </div>
+
+    <div class="step no-label">
+      <h2>Further reading</h2>
+      <ul>
+        <li><a href="https://www.usenix.org/conference/atc22/presentation/vig" target="_blank">Amazon DynamoDB: A Scalable, Predictably Performant NoSQL Database Service (USENIX ATC 2022)</a></li>
+        <li><a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html" target="_blank">Lambda execution environment lifecycle</a></li>
+        <li><a href="https://docs.aws.amazon.com/lambda/latest/dg/with-ddb.html" target="_blank">Using Lambda with DynamoDB</a></li>
+        <li><a href="https://firecracker-microvm.github.io/" target="_blank">Firecracker</a></li>
+      </ul>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>Written by <a href="https://blog.omahir.com" target="_blank">Om Ahir</a></p>
+  </footer>
+
+</body>
+</html>
